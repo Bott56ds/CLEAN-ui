@@ -46,6 +46,34 @@ public final class Ui {
         g.pose().popMatrix();
     }
 
+    // rounded box with a left to right gradient, drawn column by column in real pixels
+    public static void grad(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius, int from, int to) {
+        int s = Math.max(1, (int) net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale());
+        int pw = w * s, ph = h * s, r = Math.min(radius * s, Math.min(pw, ph) / 2);
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(1f / s, 1f / s);
+        for (int i = 0; i < pw; i++) {
+            double d = Math.max(0, r - Math.min(i, pw - 1 - i) - 0.5);
+            int cut = (int) Math.round(r - Math.sqrt(r * r - d * d));
+            g.fill(i, cut, i + 1, ph - cut, mix(from, to, i / (float) Math.max(1, pw - 1)));
+        }
+        g.pose().popMatrix();
+    }
+
+    private static int mix(int a, int b, float t) {
+        int out = 0;
+        for (int shift = 0; shift < 32; shift += 8) {
+            int p = (a >>> shift) & 255, q = (b >>> shift) & 255;
+            out |= (int) (p + (q - p) * t) << shift;
+        }
+        return out;
+    }
+
+    public static void glow(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius, int color) {
+        for (int i = 4; i > 0; i--) round(g, x - i, y - i, w + i * 2, h + i * 2, radius + i, (color & 0xFFFFFF) | 0x0E000000);
+    }
+
     public static void text(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, String s, int x, int y, int color) { g.text(font, t(s), x, y, color); }
 
     public static void toggle(GuiGraphicsExtractor g, int x, int y, boolean on) {

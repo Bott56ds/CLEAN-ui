@@ -62,7 +62,7 @@ public class Hub extends Screen {
 
     @Override protected void init() {
         // search box sits outside the scaled drawing so typing and clicking stay vanilla
-        EditBox box = addRenderableWidget(new EditBox(font, (int) ((left() + 308) * zoom()), (int) ((top() + 11) * zoom()), (int) (112 * zoom()), 16, Component.literal("Search")));
+        EditBox box = addRenderableWidget(new EditBox(font, (int) ((left() + 312) * zoom()), (int) ((top() + 9) * zoom()), (int) (92 * zoom()), 16, Component.literal("Search")));
         box.setBordered(false);
         box.setTextColor(0x00FFFFFF); // typed text is drawn in the menu font instead
         box.setTextShadow(false);
@@ -115,127 +115,165 @@ public class Hub extends Screen {
             g.fill(x + 210 - reach, y + 242, x + 210 + reach, y + 244, accent);
         }
         int look = menuOn ? theme : 0;
-        if (flat(look)) Ui.round(g, x, y, 420, 240, 12, shades(look)[0]);
+        Ui.glow(g, x, y, 420, 240, 14, accent);
+        if (flat(look) && (shades(look)[0] >>> 24) > 0xF0) {
+            Ui.grad(g, x - 1, y - 1, 422, 242, 15, accent, second());
+            Ui.round(g, x, y, 420, 240, 14, shades(look)[0]);
+        } else if (flat(look)) Ui.round(g, x, y, 420, 240, 14, shades(look)[0]);
         else paint(g, x, y, 420, 240, look);
-        Ui.round(g, x + 3, y + 3, 414, 22, 9, !menuOn ? BG[0][1] : flat(theme) ? shades(theme)[1] : 0xA0101014);
+        Ui.round(g, x + 6, y + 6, 100, 228, 10, !menuOn ? BG[0][1] : flat(theme) ? shades(theme)[1] : 0xA0101014);
         if ((menuOn && theme == 20)) Scenery.lights(g, x, y, 420);
-        txt(g, (menuOn && theme == 20) ? "\u2744 BOTT CLIENT" : "BOTT CLIENT", x + 10, y + 10, (menuOn && theme == 20) ? 0xFFFF6060 : accent);
+        Ui.grad(g, x + 14, y + 14, 14, 14, 5, accent, second());
+        txt(g, "B", x + 18, y + 17, 0xFF04110C);
+        txt(g, "BOTT", x + 33, y + 17, 0xFFFFFFFF);
+        small(g, "CLIENT", x + 33 + tw("BOTT") + 3, y + 18, 0.8f, second());
         String[] sideIcons = {"edit", "search", "grid", "user", "key", "brush", "sliders", "book", "chat", "star", "shield"};
-        String tip = null;
         for (int i = 0; i < SIDE.length; i++) {
-            int n = i, ix = x + 92 + i * 18;
-            boolean hover = mx >= ix && mx < ix + 16 && my >= y + 6 && my < y + 22;
-            if (page == i || hover) Ui.round(g, ix, y + 6, 16, 16, 6, page == i ? (accent & 0xFFFFFF) | 0x50000000 : 0x18FFFFFF);
-            Ui.icon(g, sideIcons[i], ix + 3, y + 9, 10);
-            if (hover) tip = SIDE[i];
-            areas.add(new Area(ix, y + 6, 16, 16, () -> {
+            int n = i, yy = y + 33 + i * 16;
+            boolean hover = mx >= x + 12 && mx < x + 100 && my >= yy && my < yy + 14;
+            if (page == i) {
+                Ui.glow(g, x + 12, yy, 88, 14, 7, accent);
+                Ui.grad(g, x + 12, yy, 88, 14, 7, accent, second());
+            } else if (hover) Ui.round(g, x + 12, yy, 88, 14, 7, 0x18FFFFFF);
+            Ui.icon(g, sideIcons[i], x + 18, yy + 2, 9);
+            small(g, SIDE[i], x + 32, yy + 3, 0.8f, page == i || hover ? 0xFFFFFFFF : 0xFF8B96A0);
+            areas.add(new Area(x + 12, yy, 88, 14, () -> {
                 if (n == 0) minecraft.gui.setScreen(new ModScreen(true, null));
                 else { page = n == 1 ? 2 : n; tab = 0; scroll = 0; }
             }));
         }
-        Face.draw(g, x + 10, y + 229, 8);
-        txt(g, minecraft.getUser().getName(), x + 22, y + 229, 0xFF80849A);
-        int ox = x - 50; // other pages sit in the middle now that there is no sidebar
-        if (page == 2) txt(g, "Mods", x + 12, y + 33, 0xFFFFFFFF);
+        // player card, with the owner tag only for the owner's account
+        String user = minecraft.getUser().getName();
+        boolean owner = user.equalsIgnoreCase("BottMC_YT");
+        g.fill(x + 14, y + 208, x + 98, y + 209, 0x22FFFFFF);
+        Face.draw(g, x + 13, y + 213, 16);
+        float size = Math.min(0.8f, 68f / Math.max(1, tw(user)));
+        small(g, user, x + 33, owner ? y + 213 : y + 218, size, 0xFFFFFFFF);
+        if (owner) {
+            Ui.round(g, x + 33, y + 223, 30, 9, 4, 0xFFE5383B);
+            small(g, "OWNER", x + 37, y + 225, 0.6f, 0xFFFFFFFF);
+        }
+        if (page == 2) {
+            long active = Mods.ALL.stream().filter(m -> m.on).count();
+            small(g, "Mods", x + 118, y + 12, 1.5f, 0xFFFFFFFF);
+            small(g, active + " active", x + 119, y + 28, 0.65f, accent);
+        } else txt(g, SIDE[page], x + 112, y + 12, 0xFFFFFFFF);
         if (page == 2) cards(g, x, y, mx, my);
         else if (page == 3) {
-            item(g, "Profile: " + Mods.profile, ox + 110, y + 40, 200, false, mx, my, () -> { Mods.save(); Mods.profile = Mods.profile.equals("pvp") ? "donut" : "pvp"; Mods.load(); });
-            item(g, "Layout: " + Mods.layout, ox + 110, y + 60, 200, false, mx, my, () -> { Mods.save(); Mods.layout = Mods.layout % 3 + 1; Mods.load(); });
+            item(g, "Profile: " + Mods.profile, x + 110, y + 40, 200, false, mx, my, () -> { Mods.save(); Mods.profile = Mods.profile.equals("pvp") ? "donut" : "pvp"; Mods.load(); });
+            item(g, "Layout: " + Mods.layout, x + 110, y + 60, 200, false, mx, my, () -> { Mods.save(); Mods.layout = Mods.layout % 3 + 1; Mods.load(); });
         } else if (page == 4) {
             int row = 0;
             for (Mods.Mod m : Mods.ALL) if (m.key >= 0)
-                txt(g, m.name + ": " + com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD.getOrCreate(m.key).getDisplayName().getString(), ox + 112, y + 36 + row++ * 11, 0xFFCCCCCC);
-            if (row == 0) txt(g, "Set a key inside any mod's settings", ox + 112, y + 36, 0xFFAAAAAA);
+                txt(g, m.name + ": " + com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD.getOrCreate(m.key).getDisplayName().getString(), x + 112, y + 36 + row++ * 11, 0xFFCCCCCC);
+            if (row == 0) txt(g, "Set a key inside any mod's settings", x + 112, y + 36, 0xFFAAAAAA);
         } else if (page == 5) {
             for (int n = 0; n < ACCENTS.length; n++) {
-                int col = ACCENTS[n], sx = ox + 110 + n * 18;
+                int col = ACCENTS[n], sx = x + 110 + n * 18;
                 if (accent == col) box(g, sx - 2, y + 26, 18, 18, 0xFFFFFFFF);
                 box(g, sx, y + 28, 14, 14, col);
                 areas.add(new Area(sx, y + 28, 14, 14, () -> accent = col));
             }
-            item(g, "Menu: " + (menuOn ? "ON" : "OFF"), ox + 108, y + 46, 66, menuOn, mx, my, () -> menuOn = !menuOn);
-            item(g, "Hotbar: " + (hotbarOn ? "ON" : "OFF"), ox + 176, y + 46, 70, hotbarOn, mx, my, () -> hotbarOn = !hotbarOn);
-            item(g, "Inv: " + (invOn ? "ON" : "OFF"), ox + 248, y + 46, 54, invOn, mx, my, () -> invOn = !invOn);
-            item(g, pickingGame ? "For: Hotbar/Inv" : "For: BOTT menu", ox + 304, y + 46, 108, true, mx, my, () -> pickingGame = !pickingGame);
+            item(g, "Menu: " + (menuOn ? "ON" : "OFF"), x + 108, y + 46, 66, menuOn, mx, my, () -> menuOn = !menuOn);
+            item(g, "Hotbar: " + (hotbarOn ? "ON" : "OFF"), x + 176, y + 46, 70, hotbarOn, mx, my, () -> hotbarOn = !hotbarOn);
+            item(g, "Inv: " + (invOn ? "ON" : "OFF"), x + 248, y + 46, 54, invOn, mx, my, () -> invOn = !invOn);
+            item(g, pickingGame ? "For: Hotbar/Inv" : "For: BOTT menu", x + 304, y + 46, 108, true, mx, my, () -> pickingGame = !pickingGame);
             for (int i = 0; i <= EMERALD; i++) {
                 int n = i;
-                item(g, i == EMERALD ? "Emerald" : i < 10 ? THEMES[i] : Scenery.NAMES[i - 10], ox + 108 + (i % 4) * 77, y + 66 + (i / 4) * 19, 75,
+                item(g, i == EMERALD ? "Emerald" : i < 10 ? THEMES[i] : Scenery.NAMES[i - 10], x + 108 + (i % 4) * 77, y + 66 + (i / 4) * 19, 75,
                         (pickingGame ? game : theme) == i, mx, my, () -> { if (pickingGame) game = n; else theme = n; if (n == EMERALD) accent = ACCENTS[0]; });
             }
         } else if (page == 10) {
             boolean active = AntiLeak.on();
-            txt(g, "DonutSMP Anti-Leak pack by BottMC_YT", ox + 112, y + 34, 0xFFFFFFFF);
-            txt(g, "Makes terrain blocks look alike on stream", ox + 112, y + 48, 0xFFCCCCCC);
-            item(g, active ? "DEACTIVATE Anti-Leak" : "ACTIVATE Anti-Leak", ox + 110, y + 66, 200, active, mx, my, AntiLeak::toggle);
-            txt(g, active ? "Status: ON" : "Status: OFF", ox + 112, y + 90, accent);
+            txt(g, "DonutSMP Anti-Leak pack by BottMC_YT", x + 112, y + 34, 0xFFFFFFFF);
+            txt(g, "Makes terrain blocks look alike on stream", x + 112, y + 48, 0xFFCCCCCC);
+            item(g, active ? "DEACTIVATE Anti-Leak" : "ACTIVATE Anti-Leak", x + 110, y + 66, 200, active, mx, my, AntiLeak::toggle);
+            txt(g, active ? "Status: ON" : "Status: OFF", x + 112, y + 90, accent);
         } else if (page == 9) {
-            txt(g, "DEV/OWNER: BOTTMC_YT / BOTT FN (ON YT)", ox + 112, y + 40, accent);
-            txt(g, "IDEA DEVELOPER: RAYANYTGT / DI34", ox + 112, y + 58, accent);
-            txt(g, "Scoreboard parsing: CodNotAFish (MIT)", ox + 112, y + 76, 0xFFCCCCCC);
+            txt(g, "DEV/OWNER: BOTTMC_YT / BOTT FN (ON YT)", x + 112, y + 40, accent);
+            txt(g, "IDEA DEVELOPER: RAYANYTGT / DI34", x + 112, y + 58, accent);
+            txt(g, "Scoreboard parsing: CodNotAFish (MIT)", x + 112, y + 76, 0xFFCCCCCC);
         } else if (page == 6) {
-            item(g, "Auction, sizes, crosshair and more", ox + 110, y + 40, 220, false, mx, my, () -> minecraft.gui.setScreen(new Menu()));
-            item(g, "Crazy payment effects: " + (Bott.fx ? "ON" : "OFF"), ox + 110, y + 80, 220, Bott.fx, mx, my, () -> { Bott.fx = !Bott.fx; Bott.save(); });
+            item(g, "Auction, sizes, crosshair and more", x + 110, y + 40, 220, false, mx, my, () -> minecraft.gui.setScreen(new Menu()));
+            item(g, "Crazy payment effects: " + (Bott.fx ? "ON" : "OFF"), x + 110, y + 80, 220, Bott.fx, mx, my, () -> { Bott.fx = !Bott.fx; Bott.save(); });
             long[] amounts = {5_000_000L, 50_000_000L, 500_000_000L, 2_000_000_000L};
             String[] names = {"Try 5M", "Try 50M", "Try 500M", "Try 2B"};
             for (int i = 0; i < 4; i++) {
                 long value = amounts[i];
-                item(g, names[i], ox + 110 + i * 62, y + 100, 60, false, mx, my, () -> {
+                item(g, names[i], x + 110 + i * 62, y + 100, 60, false, mx, my, () -> {
                     Bott.fxName = "Preview"; Bott.fxAmount = value; Bott.fxStart = System.currentTimeMillis();
                     minecraft.gui.setScreen(null);
                 });
             }
-            item(g, "Item sizes (any item)", ox + 110, y + 60, 220, false, mx, my, () -> minecraft.gui.setScreen(new Picker(true)));
+            item(g, "Item sizes (any item)", x + 110, y + 60, 220, false, mx, my, () -> minecraft.gui.setScreen(new Picker(true)));
         }
-        else txt(g, page == 7 ? "26.4 port with a new mod menu" : "Comment on a BottMC_YT video", ox + 112, y + 40, 0xFFCCCCCC);
-        Ui.round(g, x + 298, y + 6, 114, 17, 8, 0xFF1C1E27);
-        txt(g, query.isEmpty() ? "Search" : query + "_", x + 306, y + 10, query.isEmpty() ? 0xFF777A88 : 0xFFF2F2F7);
-        Ui.icon(g, "search", x + 400, y + 10, 9);
-        if (tip != null) {
-            int w = tw(tip) + 10, tx = Math.min(x + 414 - w, Math.max(x + 6, mx - w / 2));
-            Ui.round(g, tx, y + 27, w, 15, 6, 0xFF222826);
-            txt(g, tip, tx + 5, y + 30, 0xFFF2F2F7);
-        }
+        else txt(g, page == 7 ? "26.4 port with a new mod menu" : "Comment on a BottMC_YT video", x + 112, y + 40, 0xFFCCCCCC);
+        Ui.round(g, x + 292, y + 8, 116, 18, 9, 0xFF141A20);
+        Ui.icon(g, "search", x + 300, y + 13, 8);
+        small(g, query.isEmpty() ? "Search" : query + "_", x + 312, y + 13, 0.8f, query.isEmpty() ? 0xFF6B7680 : 0xFFFFFFFF);
         g.pose().popMatrix();
         super.extractRenderState(g);
     }
 
+    private int second() { // gradient partner of the accent colour
+        if (accent == 0xFF10B981) return 0xFF22D3EE;
+        int r = (accent >> 16) & 255, gr = (accent >> 8) & 255, b = accent & 255;
+        return 0xFF000000 | (r + (255 - r) / 3) << 16 | (gr + (255 - gr) / 3) << 8 | (b + (255 - b) / 3);
+    }
+
+    private static String about(String n) {
+        return switch (n) {
+            case "CPS" -> "Clicks per second"; case "Keystrokes" -> "Keys you press"; case "FPS" -> "Frames per second";
+            case "Ping" -> "Server delay"; case "Coordinates" -> "Your position"; case "Zoom" -> "Hold to zoom";
+            case "Fullbright" -> "See in the dark"; case "Toggle sprint" -> "Keep sprinting"; case "Toggle sneak" -> "Keep sneaking";
+            case "Clock" -> "Current time"; case "Direction" -> "Where you face"; case "Biome" -> "Current biome";
+            case "Speed" -> "Blocks per second"; default -> category(n);
+        };
+    }
+
     private void cards(GuiGraphicsExtractor g, int x, int y, int mx, int my) {
-        int tx = x + 410;
-        for (String t : TABS) tx -= tw(t) * 3 / 4 + 19;
-        for (int i = 0; i < TABS.length; i++) {
-            int n = i, w = tw(TABS[i]) * 3 / 4 + 17;
+        String[] labels = TABS.clone();
+        labels[3] = "Utility";
+        int used = 0;
+        for (String label : labels) used += tw(label) * 3 / 4 + 18;
+        int gap = Math.max(2, (290 - used) / (labels.length - 1)), tx = x + 118;
+        for (int i = 0; i < labels.length; i++) {
+            int n = i, w = tw(labels[i]) * 3 / 4 + 18;
             boolean sel = tab == i;
-            box(g, tx, y + 30, w, 15, (menuOn && theme == 20) ? (sel ? 0xFFC62828 : 0xD0145A34) : sel ? accent : 0xFF24252D);
-            if ((menuOn && theme == 20)) g.fill(tx + 2, y + 29, tx + w - 2, y + 31, 0xFFF4FAFF);
-            String[] icons = {"grid", "monitor", "sword", "eye", "coin", "dots"};
-            Ui.icon(g, icons[i], tx + 3, y + 33, 8);
-            g.pose().pushMatrix();
-            g.pose().translate(tx + 12, y + 33);
-            g.pose().scale(0.75f, 0.75f);
-            txt(g, TABS[i], 0, 0, 0xFFFFFFFF);
-            g.pose().popMatrix();
-            areas.add(new Area(tx, y + 30, w, 15, () -> { tab = n; scroll = 0; }));
-            tx += w + 2;
+            if (sel) {
+                Ui.glow(g, tx, y + 42, w, 16, 8, second());
+                Ui.grad(g, tx, y + 42, w, 16, 8, accent, second());
+            } else Ui.round(g, tx, y + 42, w, 16, 8, 0xFF141A20);
+            small(g, labels[i], tx + 9, y + 46, 0.75f, sel ? 0xFFFFFFFF : 0xFF8B96A0);
+            areas.add(new Area(tx, y + 42, w, 16, () -> { tab = n; scroll = 0; }));
+            tx += w + gap;
         }
         List<Mods.Mod> list = new ArrayList<>();
         for (Mods.Mod m : Mods.ALL)
             if ((tab == 0 || category(m.name).equals(TABS[tab])) && m.name.toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) list.add(m);
-        scroll = Math.max(0, Math.min(scroll, (list.size() + 2) / 3 - 4));
-        for (int i = scroll * 3; i < Math.min(list.size(), scroll * 3 + 12); i++) {
+        scroll = Math.max(0, Math.min(scroll, (list.size() + 1) / 2 - 4));
+        for (int i = scroll * 2; i < Math.min(list.size(), scroll * 2 + 8); i++) {
             Mods.Mod m = list.get(i);
-            int cx = x + 12 + (i % 3) * 134, cy = y + 50 + (i / 3 - scroll) * 45;
-            boolean hover = mx >= cx && mx < cx + 128 && my >= cy && my < cy + 40;
-            if (m.on) Ui.round(g, cx - 1, cy - 1, 130, 42, 10, (accent & 0xFFFFFF) | 0x80000000);
-            Ui.round(g, cx, cy, 128, 40, 9, hover ? 0xFF1E2522 : !menuOn ? BG[0][2] : flat(theme) ? shades(theme)[2] : 0xC015161C);
-            Ui.round(g, cx + 6, cy + 5, 18, 18, 6, m.on ? (accent & 0xFFFFFF) | 0x60000000 : 0x14FFFFFF);
+            int cx = x + 118 + (i % 2) * 147, cy = y + 68 + (i / 2 - scroll) * 41;
+            boolean hover = mx >= cx && mx < cx + 143 && my >= cy && my < cy + 36;
+            if (m.on) {
+                Ui.glow(g, cx, cy, 143, 36, 9, accent);
+                Ui.grad(g, cx - 1, cy - 1, 145, 38, 10, accent, second());
+            }
+            Ui.round(g, cx, cy, 143, 36, 9, hover ? 0xFF1A2329 : m.on ? 0xFF0F1A1A : 0xFF12171C);
+            if (m.on) Ui.grad(g, cx + 7, cy + 8, 20, 20, 7, accent, second());
+            else Ui.round(g, cx + 7, cy + 8, 20, 20, 7, 0xFF1C232A);
             Ui.icon(g, switch (category(m.name)) {
                 case "HUD" -> "monitor"; case "Combat" -> "sword"; case "Quality of Life" -> "eye"; case "Donut SMP" -> "coin"; default -> "grid";
-            }, cx + 10, cy + 9, 10);
-            small(g, m.name, cx + 7, cy + 27, 0.8f, 0xFFF2F2F7);
-            Ui.toggle(g, cx + 104, cy + 8, m.on);
-            // the switch toggles, the rest of the tile opens settings
-            areas.add(new Area(cx + 98, cy, 30, 24, () -> m.on = !m.on));
-            areas.add(new Area(cx, cy, 128, 40, () -> minecraft.gui.setScreen(m.name.equals("Dark mode") ? new Dark() : new ModScreen(false, m))));
+            }, cx + 12, cy + 13, 10);
+            small(g, m.name, cx + 33, cy + 8, 0.8f, 0xFFFFFFFF);
+            small(g, about(m.name), cx + 33, cy + 22, 0.6f, 0xFF75818C);
+            if (m.on) Ui.grad(g, cx + 119, cy + 13, 18, 10, 5, accent, second());
+            else Ui.round(g, cx + 119, cy + 13, 18, 10, 5, 0xFF2A323A);
+            Ui.round(g, cx + 119 + (m.on ? 9 : 1), cy + 14, 8, 8, 4, 0xFFFFFFFF);
+            // the switch toggles, the rest of the card opens settings
+            areas.add(new Area(cx + 114, cy, 29, 36, () -> m.on = !m.on));
+            areas.add(new Area(cx, cy, 114, 36, () -> minecraft.gui.setScreen(m.name.equals("Dark mode") ? new Dark() : new ModScreen(false, m))));
         }
     }
 
