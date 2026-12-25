@@ -1,6 +1,14 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.19-SNAPSHOT' }
 version = '1.0.0'
 group = 'com.bottmc'
+
+// use Google's copy of Maven Central, which avoids the "429 Too Many Requests" error
+repositories.configureEach { repo ->
+    if (repo instanceof MavenArtifactRepository && repo.url.toString().startsWith('https://repo.maven.apache.org')) {
+        repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+    }
+}
+
 dependencies {
     minecraft 'com.mojang:minecraft:26.4'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
